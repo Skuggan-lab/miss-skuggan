@@ -9,3 +9,26 @@
 #allView .item{margin:12px 0}
 #backHome{margin-bottom:15px!important}
 @media(max-width:800px){#allView{padding-top:8px}}
+
+/* V5: subtle but unmistakable role-specific presentation */
+body[data-role="miss"]{--role-accent:#a67879;--role-wash:#f2e3e4}
+body[data-role="skuggan"]{--role-accent:#8a765f;--role-wash:#eee7dd}
+.role-banner{border-left:4px solid var(--role-accent,#977250);background:var(--role-wash,#f2ebe3);padding:15px 19px;border-radius:13px;margin:0 0 16px;color:#55433e;font:17px Georgia,serif}
+body[data-role="miss"] .hero{background:linear-gradient(115deg,#dbc5c7,#f1e5e4 65%,#d9c2c4)}
+body[data-role="skuggan"] .hero{background:linear-gradient(115deg,#c8b7aa,#e8dfd7 60%,#d3c2b6)}
+body[data-role="miss"] nav button.selected{background:#ead8d9;color:#6e4c52}
+body[data-role="skuggan"] nav button.selected{background:#eee6df;color:#6c5140}
+.reflection-entry{border:1px solid #e5d7cf;border-radius:15px;padding:17px;margin:12px 0;background:#fffdfa}
+.reflection-entry summary{cursor:pointer;font:19px Georgia,serif;color:#493931;list-style-position:inside}
+.reflection-entry[open]{background:#fffaf6}
+.reflection-answer{border-left:2px solid #d2bda9;padding:8px 13px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reflection-review{background:#eee1d6;border-radius:12px;padding:14px;margin:12px 0}
+.reflection-review h4{margin:0 0 7px;font:19px Georgia,serif}
+.review-actions{display:grid;gap:10px;margin-top:12px}
+.review-actions select,.review-actions textarea{width:100%}
+.date-label{font-size:12px;color:#8e786b;letter-spacing:.04em}
+.feed-row{border-bottom:1px solid #eee3db;padding:11px 0;display:grid;gap:4px}
+.feed-row:last-child{border-bottom:0}
+.feed-row strong{font-weight:600;color:#634a41}
+.feed-row small{color:#99877a}
+.role-miss.hidden,.role-skuggan.hidden{display:none!important}
