@@ -1,0 +1,11 @@
+/* Miss & Skuggan v4 – kompletterar det befintliga ljusa temat */
+.role-miss,.role-skuggan{display:block}
+.offer-requested{background:#d6c3c0!important;border:1px solid #a88b87!important;color:#392c2d!important;box-shadow:inset 0 0 0 1px #a88b8750}
+.offer-requested .pill{background:#82645e!important;color:#fff!important}
+.item-status{display:inline-block;font-size:12px;border-radius:999px;padding:5px 11px;background:#eee4d8;color:#6e5543;margin:7px 0}
+.offer-requested .item-status{background:#785b58;color:#fff}
+.item-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.item-actions button{margin:0!important}
+#allView .item{margin:12px 0}
+#backHome{margin-bottom:15px!important}
+@media(max-width:800px){#allView{padding-top:8px}}

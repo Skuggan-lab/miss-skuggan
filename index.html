@@ -1,121 +1,14 @@
 <!doctype html>
-<html lang="sv">
-<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f5f0">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
-  <title>Miss &amp; Skuggan</title>
-</head>
-<body>
-<div class="shell">
-  <header>
-    <div class="brand">
-      <div class="sigil"><img src="sigill.png?v=3" alt="Miss och Skuggans sigill"></div>
-      <div>
-        <small>FEMALE LED LOVE</small>
-        <h1>Miss &amp; Skuggan</h1>
-        <span>SUB REGINAE SERVITIO</span>
-      </div>
-    </div>
-    <span id="status">Låst</span>
-  </header>
-  <div class="layout">
-    <nav aria-label="Huvudmeny">
-      <button type="button" data-tab="home" class="selected">⌂ &nbsp; Översikt</button>
-      <button type="button" data-tab="tasks">☷ &nbsp; Uppdrag</button>
-      <button type="button" data-tab="quiz">? &nbsp; Quiz</button>
-      <button type="button" data-tab="wishes">♡ &nbsp; Miss önskelista</button>
-      <button type="button" data-tab="offers">♧ &nbsp; Skuggans erbjudanden</button>
-      <button type="button" data-tab="reflection">▤ &nbsp; Reflektion</button>
-      <button type="button" data-tab="archive">▢ &nbsp; Arkiv</button>
-      <div class="nav-quote">”En enklare version av mig när jag är din.”</div>
-    </nav>
-    <main>
-      <section id="login" class="card auth">
-        <h2>Vårt privata rum</h2>
-        <p>Logga in med din e-postadress och ditt personliga lösenord.</p>
-        <label>E-post<input id="email" type="email" autocomplete="email" placeholder="din e-post"></label>
-        <label>Personligt lösenord<input id="personalPassword" type="password" autocomplete="current-password"></label>
-        <button type="button" id="signIn">Logga in</button>
-        <p id="loginMsg" class="muted"></p>
-      </section>
-      <section id="unlock" class="card auth hidden">
-        <h2>Lås upp rummet</h2>
-        <p>Den gemensamma frasen dekrypterar era texter på den här enheten.</p>
-        <label>Hemlig fras<input id="passphrase" type="password" autocomplete="off"></label>
-        <button type="button" id="unlockBtn">Lås upp</button>
-        <button type="button" id="signOut" class="secondary">Logga ut</button>
-        <p id="unlockMsg" class="muted"></p>
-        <div class="card" id="passwordSetup"><h3>Skapa eller ändra personligt lösenord</h3><p>För dig som redan är inloggad. Använd inte den gemensamma krypteringsfrasen.</p><label>Nytt personligt lösenord<input id="newPersonalPassword" type="password" autocomplete="new-password" minlength="12"></label><button type="button" id="savePersonalPassword">Spara personligt lösenord</button><p id="passwordSetupMsg" class="muted"></p></div>
-      </section>
-      <div id="main" class="hidden">
-        <section id="home" class="panel">
-          <div class="hero">
-            <div><span>Välkommen tillbaka,</span><h2>Skuggan ♡</h2><p>Lyssna. Närvara. Tjäna. Alltid av eget val.</p></div>
-            <div class="hero-detail">Små uppdrag.<br>Stora betydelser.</div>
-          </div>
-          <div class="quick-grid">
-            <button type="button" data-quick="Kom till mig">♡ &nbsp; Miss kallar</button>
-            <button type="button" data-quick="Jag behöver hjälp">☏ &nbsp; Jag behöver</button>
-            <button type="button" data-quick="Överraska mig">♧ &nbsp; Överraska mig</button>
-            <button type="button" data-quick="Jag vill vila">☾ &nbsp; Jag vill vila</button>
-          </div>
-          <div class="dashboard">
-            <div class="card"><h2>Aktuella uppdrag</h2><div id="taskSummary"></div><button type="button" class="link-btn" data-go="tasks">Se alla →</button></div>
-            <div class="card"><h2>Miss önskelista</h2><div id="wishSummary"></div><button type="button" class="link-btn" data-go="wishes">Se alla →</button></div>
-            <div class="card"><h2>Skuggans erbjudanden</h2><div id="offerSummary"></div><button type="button" class="link-btn" data-go="offers">Se alla →</button></div>
-            <div class="card"><h2>Senaste aktivitet</h2><div id="recent"></div></div>
-          </div>
-          <div class="card"><h2>Notiser</h2><p>På iPhone: lägg först webbappen på hemskärmen och öppna den därifrån.</p><button type="button" id="enablePush">Aktivera notiser</button><button type="button" id="lock" class="secondary">Lås rummet</button></div>
-        </section>
-        <section id="tasks" class="panel hidden">
-          <form id="taskForm" class="card">
-            <h2>Nytt uppdrag</h2>
-            <label>Titel<input name="title" required maxlength="100"></label>
-            <label>Instruktion<textarea name="text" required maxlength="1200"></textarea></label>
-            <label>Symbol<select name="reward"><option value="">Miss avgör efteråt</option><option>Silverring</option><option>Guldring</option><option>Pärla</option></select></label>
-            <button type="submit">Skapa uppdrag</button>
-          </form><div id="taskList"></div>
-        </section>
-        <section id="quiz" class="panel hidden">
-          <form id="quizForm" class="card">
-            <h2>Bygg ett quiz</h2>
-            <label>Titel<input name="title" required maxlength="100"></label>
-            <label>Inledning<textarea name="intro" maxlength="600"></textarea></label>
-            <div id="questionBuilder"></div>
-            <button type="button" id="addQuestion" class="secondary">+ Fråga</button>
-            <button type="submit">Publicera quiz</button>
-          </form><div id="quizList"></div>
-        </section>
-        <section id="wishes" class="panel hidden">
-          <form id="wishForm" class="card">
-            <h2>Miss önskelista</h2><p>Önskningar utan tidsgräns.</p>
-            <label>Önskan<input name="title" required maxlength="100"></label>
-            <label>Detaljer<textarea name="text" maxlength="1000"></textarea></label>
-            <button type="submit">Lägg till</button>
-          </form><div id="wishList"></div>
-        </section>
-        <section id="offers" class="panel hidden">
-          <form id="offerForm" class="card">
-            <h2>Skuggans erbjudanden</h2><p>Miss väljer själv om och när hon vill ta emot.</p>
-            <label>Erbjudande<input name="title" required maxlength="100"></label>
-            <label>Detaljer<textarea name="text" maxlength="1000"></textarea></label>
-            <button type="submit">Lägg till</button>
-          </form><div id="offerList"></div>
-        </section>
-        <section id="reflection" class="panel hidden">
-          <form id="reflectionForm" class="card"><h2>Söndagsreflektion</h2><div id="reflectionFields"></div><button type="submit">Spara reflektion</button></form>
-        </section>
-        <section id="archive" class="panel hidden"><h2>Arkiv</h2><div id="archiveList"></div></section>
-      </div>
-    </main>
-  </div>
-  <footer>Fanny och Staffan står bredvid varandra. Miss leder Skuggan när dörren öppnas.</footer>
-</div>
-<div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js"></script>
-</body>
-</html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f5f0"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="extra.css"><title>Miss &amp; Skuggan</title></head>
+<body><div class="shell"><header><div class="brand"><div class="sigil"><img src="sigill.png?v=3" alt="Miss och Skuggans sigill"></div><div><small>FEMALE LED LOVE</small><h1>Miss &amp; Skuggan</h1><span>SUB REGINAE SERVITIO</span></div></div><span id="status">Låst</span></header>
+<div class="layout"><nav aria-label="Huvudmeny"><button type="button" data-tab="home" class="selected">⌂ &nbsp; Översikt</button><button type="button" data-tab="tasks">☷ &nbsp; Uppdrag</button><button type="button" data-tab="quiz">? &nbsp; Quiz</button><button type="button" data-tab="wishes">♡ &nbsp; Miss önskelista</button><button type="button" data-tab="offers">♧ &nbsp; Skuggans erbjudanden</button><button type="button" data-tab="reflection">▤ &nbsp; Reflektion</button><button type="button" data-tab="archive">▢ &nbsp; Arkiv</button><div class="nav-quote">”En enklare version av mig när jag är din.”</div></nav>
+<main><section id="login" class="card auth"><h2>Vårt privata rum</h2><p>Logga in med ditt personliga konto.</p><form id="loginForm"><label>E-post<input id="email" type="email" autocomplete="username" required></label><label>Personligt lösenord<input id="personalPassword" type="password" autocomplete="current-password" required></label><button type="submit" id="signIn">Logga in</button></form><p id="loginMsg" class="muted" role="status"></p></section>
+<section id="unlock" class="card auth hidden"><h2>Lås upp rummet</h2><p>Er gemensamma fras låser upp de krypterade texterna på den här enheten.</p><form id="unlockForm"><label>Gemensam hemlig fras<input id="passphrase" type="password" autocomplete="off" required></label><button type="submit" id="unlockBtn">Lås upp</button></form><button type="button" id="signOut" class="secondary">Logga ut</button><p id="unlockMsg" class="muted" role="status"></p></section>
+<div id="main" class="hidden"><section id="home" class="panel"><div class="hero"><div><span>Välkommen tillbaka,</span><h2 id="welcomeRole">Skuggan ♡</h2><p>Olika rum. Samma två människor.</p></div><div class="hero-detail">Små uppdrag.<br>Stora betydelser.</div></div><div class="dashboard"><div class="card"><h2>Aktuella uppdrag</h2><div id="taskSummary"></div><button type="button" class="link-btn" data-list="tasks">Se alla →</button></div><div class="card"><h2>Miss önskelista</h2><div id="wishSummary"></div><button type="button" class="link-btn" data-list="wishes">Se alla →</button></div><div class="card"><h2>Skuggans erbjudanden</h2><div id="offerSummary"></div><button type="button" class="link-btn" data-list="offers">Se alla →</button></div><div class="card"><h2>Senaste aktivitet</h2><div id="recent"></div></div></div><div class="card"><h2>Notiser</h2><p>På iPhone: lägg först webbappen på hemskärmen.</p><button type="button" id="enablePush">Aktivera notiser</button><button type="button" id="lock" class="secondary">Lås rummet</button></div></section>
+<section id="tasks" class="panel hidden"><form id="taskForm" class="card role-miss"><h2>Nytt uppdrag från Miss</h2><label>Titel<input name="title" required maxlength="100"></label><label>Instruktion<textarea name="text" required maxlength="1200"></textarea></label><button type="submit">Skapa uppdrag</button></form><div id="taskList"></div></section>
+<section id="quiz" class="panel hidden"><form id="quizForm" class="card role-miss"><h2>Bygg ett quiz</h2><label>Titel<input name="title" required maxlength="100"></label><label>Inledning<textarea name="intro" maxlength="600"></textarea></label><div id="questionBuilder"></div><button type="button" id="addQuestion" class="secondary">+ Fråga</button><button type="submit">Publicera quiz</button></form><div id="quizList"></div></section>
+<section id="wishes" class="panel hidden"><form id="wishForm" class="card role-miss"><h2>Miss önskelista</h2><label>Önskan<input name="title" required maxlength="100"></label><label>Detaljer<textarea name="text" maxlength="1000"></textarea></label><button type="submit">Lägg till önskan</button></form><div id="wishList"></div></section>
+<section id="offers" class="panel hidden"><form id="offerForm" class="card role-skuggan"><h2>Skuggans erbjudanden</h2><p>Miss avgör om och när ett erbjudande efterfrågas.</p><label>Erbjudande<input name="title" required maxlength="100"></label><label>Detaljer<textarea name="text" maxlength="1000"></textarea></label><button type="submit">Lägg till erbjudande</button></form><div id="offerList"></div></section>
+<section id="reflection" class="panel hidden"><form id="reflectionForm" class="card"><h2>Söndagsreflektion</h2><div id="reflectionFields"></div><button type="submit">Spara reflektion</button></form></section>
+<section id="archive" class="panel hidden"><h2>Arkiv</h2><div id="archiveList"></div></section>
+<section id="allView" class="panel hidden"><div class="card"><button type="button" id="backHome" class="secondary">← Till översikten</button><h2 id="allTitle">Alla</h2><p class="muted">En samlad läsvy utan redigeringsformulär.</p><div id="allList"></div></div></section></div></main></div><footer>Fanny och Staffan står bredvid varandra. Miss leder Skuggan när dörren öppnas.</footer></div><div id="toast" role="status" aria-live="polite"></div><script type="module" src="app.js?v=4"></script></body></html>
