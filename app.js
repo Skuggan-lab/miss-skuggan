@@ -22,19 +22,23 @@ $('#signOut').onclick=()=>sb?.auth.signOut();$('#lock').onclick=()=>{key=null;ev
 async function pull(){const {data,error}=await sb.from('encrypted_events').select('id,room_id,ciphertext,created_at').eq('room_id',room.id).order('created_at');if(error)throw Error(error.message);const out=[];for(const row of data){const v=await unseal(row);if(!v)throw Error('Fel fras eller en post som inte kan dekrypteras.');out.push(v)}events=out;render()}
 $('#unlockForm').onsubmit=async e=>{e.preventDefault();if(!room)return;const pass=$('#passphrase').value;if(pass.length<16){$('#unlockMsg').textContent='Ange er gemensamma långa fras.';return}$('#unlockBtn').disabled=true;try{key=await derive(pass,room.kdf_salt);await pull();$('#passphrase').value='';screen('main');page('home');await subscribe()}catch(err){key=null;$('#unlockMsg').textContent=err.message}finally{$('#unlockBtn').disabled=false}};
 async function subscribe(){if(channel)await sb.removeChannel(channel);channel=sb.channel('events-'+room.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'encrypted_events',filter:'room_id=eq.'+room.id},async p=>{if(events.some(e=>e.id===p.new.id))return;const ev=await unseal(p.new);if(ev){events.push(ev);render();toast('Ny aktivitet i rummet')}}).subscribe()}
-const allowed={task:'miss',wish:'miss',quiz:'miss',offer:'skuggan',offer_deleted:'skuggan',offer_requested:'miss',task_done:'skuggan',reward:'miss',reflection:'skuggan',reflection_edit:'skuggan',reflection_review:'miss',guidance:'miss',guidance_ack:'skuggan',appreciation:'both',quiz_response:'both',wish_done:'skuggan'};
+const allowed={task:'miss',wish:'miss',quiz:'skuggan',offer:'skuggan',offer_deleted:'skuggan',offer_requested:'miss',offer_unrequested:'miss',offer_completed:'skuggan',task_done:'skuggan',reward:'miss',reflection:'skuggan',reflection_edit:'skuggan',reflection_review:'miss',guidance:'miss',guidance_ack:'skuggan',appreciation:'both',quiz_response:'miss',wish_done:'skuggan'};
 async function publish(kind,payload){const who=allowed[kind];if(!key||!who||(who!=='both'&&who!==(isMiss()?'miss':'skuggan'))){toast('Den här åtgärden tillhör den andra rollen.');return false}const id=crypto.randomUUID(),body={kind,payload,author:room.role},ciphertext=await seal(body,id);const {error}=await sb.from('encrypted_events').insert({id,room_id:room.id,author_id:user.id,ciphertext});if(error){toast('Kunde inte spara: '+error.message);return false}events.push({...body,id,created_at:new Date().toISOString()});render();toast('Sparat');return true}
 const latest=(kind)=>events.filter(e=>e.kind===kind);
 const ids=kind=>new Set(latest(kind).map(e=>e.payload?.target).filter(Boolean));
 function taskStatus(e){if(ids('reward').has(e.id))return 'Bedömt av Miss';if(ids('task_done').has(e.id))return 'Väntar på Miss bedömning';return 'Pågående'}
+function offerActive(e){
+  const relevant=events.filter(x=>['offer_requested','offer_unrequested','offer_completed'].includes(x.kind)&&x.payload?.target===e.id);
+  return relevant.length>0 && relevant.at(-1).kind==='offer_requested';
+}
 function offers(){const removed=ids('offer_deleted');return latest('offer').filter(e=>!removed.has(e.id)).reverse()}
 function tasks(){return latest('task').slice().reverse()}
 function wishes(){return latest('wish').slice().reverse()}
 function text(tag,content,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=content;return e}
 function button(label,action,secondary=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(secondary)b.className='secondary';b.onclick=action;return b}
 function card(e,type,readOnly=false){const d=document.createElement('article');d.className='item';const p=e.payload||{};d.append(text('h3',p.title||'Utan titel'),text('p',p.text||''));const actions=text('div','', 'item-actions');if(type==='offer'){
- const active=ids('offer_requested').has(e.id);if(active){d.classList.add('offer-requested');d.append(text('span','Efterfrågat av Miss','item-status'))}else d.append(text('span','Tillgängligt','item-status'));
- if(!readOnly){if(isMiss()&&!active)actions.append(button('Efterfråga erbjudandet',()=>publish('offer_requested',{target:e.id})));if(isSkuggan()&&!active)actions.append(button('Ta bort erbjudandet',()=>{if(confirm('Ta bort erbjudandet från listan?'))publish('offer_deleted',{target:e.id})},true))}
+ const active=offerActive(e);if(active){d.classList.add('offer-requested');d.append(text('span','Efterfrågat av Miss','item-status'))}else d.append(text('span','Tillgängligt','item-status'));
+ if(!readOnly){if(isMiss())actions.append(active?button('Avaktivera erbjudandet',()=>publish('offer_unrequested',{target:e.id}),true):button('Efterfråga erbjudandet',()=>publish('offer_requested',{target:e.id})));if(isSkuggan()&&active)actions.append(button('Markera som utfört',()=>publish('offer_completed',{target:e.id})));if(isSkuggan()&&!active)actions.append(button('Ta bort erbjudandet',()=>{if(confirm('Ta bort erbjudandet från listan?'))publish('offer_deleted',{target:e.id})},true))}
  }else if(type==='task'){
  const state=taskStatus(e);d.append(text('span',state,'item-status'));
  const reward=latest('reward').find(x=>x.payload?.target===e.id);if(reward)d.append(text('p','Miss belöning: '+reward.payload.symbol));
@@ -47,11 +51,11 @@ function card(e,type,readOnly=false){const d=document.createElement('article');d
 function populate(id,arr,type,readOnly=false){const root=$('#'+id);root.replaceChildren();if(!arr.length){root.append(text('p','Inget här ännu.','muted'));return}for(const e of arr)root.append(card(e,type,readOnly))}
 function render(){populate('taskList',tasks(),'task');populate('wishList',wishes(),'wish');populate('offerList',offers(),'offer');populate('taskSummary',tasks().slice(0,3),'task',true);populate('wishSummary',wishes().slice(0,3),'wish',true);populate('offerSummary',offers().slice(0,3),'offer',true);
  const recent=$('#recent');recent.replaceChildren();
- const feed={task:e=>'Miss har skapat ett nytt uppdrag',wish:e=>'Miss har lagt till en önskan',offer:e=>'Skuggan har lämnat ett erbjudande',offer_requested:e=>'Miss har efterfrågat ett erbjudande',task_done:e=>'Skuggan har fullföljt ett uppdrag',reward:e=>'Miss har bedömt ett uppdrag',reflection:e=>'Skuggan har lämnat en reflektion',reflection_review:e=>'Miss har lämnat sina ord till Skuggan',guidance:e=>'Miss har gett ny vägledning',appreciation:e=>e.author+' har lämnat några uppskattande ord'};
+ const feed={task:e=>'Miss har skapat ett nytt uppdrag',wish:e=>'Miss har lagt till en önskan',offer:e=>'Skuggan har lämnat ett erbjudande',offer_requested:e=>'Miss har efterfrågat ett erbjudande',offer_unrequested:e=>'Miss har avaktiverat ett erbjudande',offer_completed:e=>'Skuggan har utfört ett erbjudande',task_done:e=>'Skuggan har fullföljt ett uppdrag',reward:e=>'Miss har bedömt ett uppdrag',reflection:e=>'Skuggan har lämnat en reflektion',reflection_review:e=>'Miss har lämnat sina ord till Skuggan',guidance:e=>'Miss har gett ny vägledning',appreciation:e=>e.author+' har lämnat några uppskattande ord'};
  const meaningful=events.filter(e=>feed[e.kind]).slice(-3).reverse();
  if(!meaningful.length)recent.append(text('p','Här visas det som betyder något mellan er.','muted'));
  for(const e of meaningful){const d=text('div','', 'feed-row');d.append(text('strong',feed[e.kind](e)),text('small',formatDate(e.created_at)));recent.append(d)}
- const archive=$('#archiveList');archive.replaceChildren();for(const e of events.filter(x=>['task_done','reward','offer_requested','offer_deleted','reflection','quiz_response','wish_done'].includes(x.kind)).reverse()){const d=text('div','', 'item');d.append(text('strong',e.author+' · '+e.kind),text('pre',JSON.stringify(e.payload,null,2)));archive.append(d)}
+ const archive=$('#archiveList');archive.replaceChildren();for(const e of events.filter(x=>['task_done','reward','offer_requested','offer_unrequested','offer_completed','offer_deleted','reflection','quiz_response','wish_done'].includes(x.kind)).reverse()){const d=text('div','', 'item');d.append(text('strong',e.author+' · '+e.kind),text('pre',JSON.stringify(e.payload,null,2)));archive.append(d)}
  const qroot=$('#quizList');qroot.replaceChildren();for(const e of latest('quiz').reverse())qroot.append(quizCard(e));renderReflections();renderGuidance();renderAppreciation();if(allCategory)renderAll(allCategory)}
 function renderAll(type){allCategory=type;const labels={tasks:'Alla uppdrag',wishes:'Alla önskningar',offers:'Alla erbjudanden'};$('#allTitle').textContent=labels[type]||'Alla';const arr=type==='tasks'?tasks():type==='wishes'?wishes():offers();populate('allList',arr,type==='tasks'?'task':type==='wishes'?'wish':'offer',true)}
 $$('nav button').forEach(b=>b.onclick=()=>{allCategory=null;page(b.dataset.tab)});$$('[data-list]').forEach(b=>b.onclick=()=>{renderAll(b.dataset.list);page('allView')});$('#backHome').onclick=()=>{allCategory=null;page('home')};
@@ -60,11 +64,7 @@ const questions=[
 'Vad har du lärt dig om dig själv under veckan?',
 'Vad har du lärt dig om mig?',
 'Vad har du lärt dig om vår dynamik?',
-'Vilka tankar har du om nästa vecka och att tjäna mig då?',
-'Vad gjorde jag den här veckan som jag är särskilt nöjd med?',
-'Vad kunde jag ha gjort annorlunda?',
-'Vad önskar jag att Miss uppmärksammar eller hjälper mig att utveckla?',
-'Vad vill jag ge Miss under den kommande veckan?'];
+'Vilka tankar har du om nästa vecka och att tjäna mig då?'];
 function formatDate(iso){try{return new Intl.DateTimeFormat('sv-SE',{dateStyle:'long',timeZone:'Europe/Stockholm'}).format(new Date(iso))}catch{return 'Okänt datum'}}
 function setupReflectionFields(){const root=$('#reflectionFields');root.replaceChildren();questions.forEach((q,i)=>{const label=text('label',q);const a=document.createElement('textarea');a.dataset.ref=i;a.required=true;label.append(a);root.append(label)})}
 setupReflectionFields();
@@ -87,7 +87,27 @@ $('#appreciationForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTa
 function renderAppreciation(){const root=$('#appreciationList');root.replaceChildren();for(const e of latest('appreciation').slice().reverse()){const d=text('div','', 'item');d.append(text('small',formatDate(e.created_at)+' · '+e.author,'date-label'),text('p',e.payload.text));root.append(d)}if(!root.childElementCount)root.append(text('p','Här börjar era ord till varandra.','muted'))}
 function addQuestion(){const box=text('div','', 'qbox');box.innerHTML='<label>Fråga<input class="question" required maxlength="300"></label><label>Svarstyp<select class="qtype"><option value="single">Välj ett</option><option value="multi">Välj flera</option><option value="text">Fritext</option></select></label><label class="options">Svarsalternativ (ett per rad)<textarea class="answers"></textarea></label>';const type=box.querySelector('.qtype');type.onchange=()=>box.querySelector('.options').classList.toggle('hidden',type.value==='text');box.append(button('Ta bort',()=>box.remove(),true));$('#questionBuilder').append(box)}$('#addQuestion').onclick=addQuestion;addQuestion();
 $('#quizForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,qs=$$('#questionBuilder .qbox').map(x=>({id:crypto.randomUUID(),text:x.querySelector('.question').value.trim(),type:x.querySelector('.qtype').value,options:x.querySelector('.answers').value.split('\n').map(s=>s.trim()).filter(Boolean)}));if(qs.some(q=>q.type!=='text'&&q.options.length<2))return toast('Ange minst två alternativ per flervalsfråga.');const ok=await publish('quiz',{title:f.elements.title.value.trim(),intro:f.elements.intro.value.trim(),questions:qs});if(ok){f.reset();$('#questionBuilder').replaceChildren();addQuestion()}};
-function quizCard(e){const d=card(e,'quiz');const qs=e.payload.questions||[];const areas=[];for(const q of qs){const box=text('div','', 'qbox');box.append(text('strong',q.text));const area=text('div','');if(q.type==='text'){area.append(document.createElement('textarea'))}else for(const o of q.options){const label=text('label','', 'choice'),inp=document.createElement('input');inp.type=q.type==='single'?'radio':'checkbox';inp.name=q.id;inp.value=o;label.append(inp,document.createTextNode(o));area.append(label)}box.append(area);d.append(box);areas.push(area)}d.append(button('Skicka svar',()=>publish('quiz_response',{quiz:e.payload.title,answers:qs.map((q,i)=>({question:q.text,value:q.type==='text'?areas[i].querySelector('textarea').value:[...areas[i].querySelectorAll('input:checked')].map(x=>x.value)}))})));return d}
+function quizCard(e){
+ const d=card(e,'quiz');
+ const qs=Array.isArray(e.payload?.questions)?e.payload.questions:[];
+ const responses=latest('quiz_response').filter(r=>r.payload?.target===e.id || (!r.payload?.target&&r.payload?.quiz===e.payload?.title));
+ const history=text('div','', 'quiz-history');
+ if(responses.length){history.append(text('h4','Miss svar'));
+ for(const response of responses){const details=document.createElement('details');details.className='reflection-entry';details.append(text('summary','Besvarat '+formatDate(response.created_at)));
+ for(const a of response.payload.answers||[]){const row=text('div','', 'reflection-answer');row.append(text('strong',a.question||'Fråga'),text('p',Array.isArray(a.value)?a.value.join(', '):String(a.value??'')));details.append(row)}history.append(details)}
+ d.append(history)}else if(isSkuggan())d.append(text('p','Väntar på Miss svar.','muted'));
+ if(!isMiss()||responses.length)return d;
+ const areas=[];
+ for(const q of qs){const box=text('div','', 'qbox');box.append(text('strong',q.text));const area=text('div','');
+ if(q.type==='text'){const textarea=document.createElement('textarea');textarea.setAttribute('aria-label',q.text);area.append(textarea)}
+ else for(const o of q.options||[]){const label=text('label','', 'choice'),inp=document.createElement('input');inp.type=q.type==='single'?'radio':'checkbox';inp.name=q.id;inp.value=o;label.append(inp,document.createTextNode(o));area.append(label)}
+ box.append(area);d.append(box);areas.push(area)}
+ d.append(button('Skicka svar till Skuggan',async()=>{
+  const answers=qs.map((q,i)=>({question:q.text,value:q.type==='text'?areas[i].querySelector('textarea')?.value||'':[...areas[i].querySelectorAll('input:checked')].map(x=>x.value)}));
+  if(answers.some(a=>!a.value || Array.isArray(a.value)&&a.value.length===0)){toast('Besvara alla frågor innan du skickar.');return}
+  await publish('quiz_response',{target:e.id,quiz:e.payload.title,answers});
+ }));return d;
+}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 function vapidBytes(s){const p='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}
 $('#enablePush').onclick=async()=>{try{if(!('PushManager'in window)||!('Notification'in window))throw Error('Push stöds inte här.');if(!VAPID_PUBLIC_KEY||VAPID_PUBLIC_KEY.startsWith('FYLL'))throw Error('VAPID är inte konfigurerat.');if(await Notification.requestPermission()!=='granted')throw Error('Notiser nekades.');const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidBytes(VAPID_PUBLIC_KEY)}),j=sub.toJSON();const {error}=await sb.from('push_subscriptions').upsert({room_id:room.id,user_id:user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});if(error)throw error;toast('Notiser aktiverade')}catch(e){toast(e.message)}};

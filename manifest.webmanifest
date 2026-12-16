@@ -1,1 +1,13 @@
-{"name":"Miss & Skuggan","short_name":"Miss & Skuggan","start_url":"./","scope":"./","display":"standalone","background_color":"#f8f5f0","theme_color":"#f8f5f0","icons":[{"src":"sigill.png?v=3","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
+{
+  "name": "Miss & Skuggan",
+  "short_name": "Miss & Skuggan",
+  "description": "Vårt privata rum",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f5f0",
+  "theme_color": "#f8f5f0",
+  "icons": [
+    {"src": "sigill.png", "type": "image/png", "purpose": "any"}
+  ]
+}
