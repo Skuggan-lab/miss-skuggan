@@ -36,9 +36,10 @@
     <main>
       <section id="login" class="card auth">
         <h2>Vårt privata rum</h2>
-        <p>Logga in med din personliga e-postlänk.</p>
+        <p>Logga in med din e-postadress och ditt personliga lösenord.</p>
         <label>E-post<input id="email" type="email" autocomplete="email" placeholder="din e-post"></label>
-        <button type="button" id="signIn">Skicka inloggningslänk</button>
+        <label>Personligt lösenord<input id="personalPassword" type="password" autocomplete="current-password"></label>
+        <button type="button" id="signIn">Logga in</button>
         <p id="loginMsg" class="muted"></p>
       </section>
       <section id="unlock" class="card auth hidden">
@@ -48,6 +49,7 @@
         <button type="button" id="unlockBtn">Lås upp</button>
         <button type="button" id="signOut" class="secondary">Logga ut</button>
         <p id="unlockMsg" class="muted"></p>
+        <div class="card" id="passwordSetup"><h3>Skapa eller ändra personligt lösenord</h3><p>För dig som redan är inloggad. Använd inte den gemensamma krypteringsfrasen.</p><label>Nytt personligt lösenord<input id="newPersonalPassword" type="password" autocomplete="new-password" minlength="12"></label><button type="button" id="savePersonalPassword">Spara personligt lösenord</button><p id="passwordSetupMsg" class="muted"></p></div>
       </section>
       <div id="main" class="hidden">
         <section id="home" class="panel">
