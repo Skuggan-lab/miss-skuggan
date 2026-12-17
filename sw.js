@@ -1,25 +1,114 @@
-// v8 push-only service worker: no cache or offline content interception.
-self.addEventListener('push',event=>{
-  let data={title:'Miss & Skuggan',body:'Något nytt väntar i rummet.',url:'./'};
-  try{if(event.data)data={...data,...event.data.json()}}catch{}
-  event.waitUntil(Promise.all([self.registration.showNotification(data.title,{
-    body:data.body,tag:data.tag||'miss-skuggan',icon:'./sigill.png',badge:'./sigill.png',data:{url:data.url||'./'}
-  }),incrementBadgeFromPush()]));
+// Miss & Skuggan v9.1: push and background app-icon badges.
+// The app sends BADGE_SYNC with the exact count after decrypting room events.
+// While closed, each incoming push provisionally increments the local count.
+const BADGE_DB = 'miss-skuggan-badge-v9';
+const BADGE_STORE = 'values';
+
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+function openBadgeDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(BADGE_DB, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(BADGE_STORE)) {
+        req.result.createObjectStore(BADGE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function readBadge() {
+  const db = await openBadgeDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction(BADGE_STORE, 'readonly')
+        .objectStore(BADGE_STORE).get('count');
+      req.onsuccess = () => resolve(Number(req.result) || 0);
+      req.onerror = () => reject(req.error);
+    });
+  } finally { db.close(); }
+}
+
+async function writeBadge(count) {
+  const db = await openBadgeDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(BADGE_STORE, 'readwrite');
+      tx.objectStore(BADGE_STORE).put(count, 'count');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Badge transaction aborted'));
+    });
+  } finally { db.close(); }
+}
+
+async function displayBadge(count) {
+  // WorkerNavigator exposes the Badging API on supported installed web apps.
+  if (count > 0 && typeof self.navigator.setAppBadge === 'function') {
+    await self.navigator.setAppBadge(count);
+  } else if (count === 0 && typeof self.navigator.clearAppBadge === 'function') {
+    await self.navigator.clearAppBadge();
+  } else {
+    console.warn('Badging API unavailable in service worker');
+  }
+}
+
+async function setBadge(count) {
+  const n = Math.max(0, Math.min(999, Math.trunc(Number(count) || 0)));
+  await writeBadge(n);
+  await displayBadge(n);
+}
+
+async function handlePush(event) {
+  let data = {title: 'Miss & Skuggan', body: 'Något nytt väntar i rummet.', url: './'};
+  try {
+    if (event.data) data = {...data, ...event.data.json()};
+  } catch (error) { console.warn('Could not read push payload', error); }
+
+  // Show the notification first. Safari requires user-visible push messages.
+  await self.registration.showNotification(data.title, {
+    body: data.body,
+    tag: data.tag || 'miss-skuggan',
+    icon: './sigill.png',
+    badge: './sigill.png',
+    data: {url: data.url || './'}
+  });
+
+  // Update the app icon without waiting for the app to be opened.
+  try {
+    const previous = await readBadge();
+    await setBadge(previous + 1);
+  } catch (error) {
+    console.error('Background badge update failed', error);
+  }
+}
+
+self.addEventListener('push', event => {
+  event.waitUntil(handlePush(event));
 });
-self.addEventListener('notificationclick',event=>{
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'BADGE_SYNC') {
+    event.waitUntil(setBadge(event.data.count).catch(error => {
+      console.error('Badge reconciliation failed', error);
+    }));
+  }
+});
+
+self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil((async()=>{
-    const url=new URL(event.notification.data?.url||'./',self.registration.scope).href;
-    const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
-    for(const client of windows){if(client.url.startsWith(self.registration.scope)){await client.focus();return}}
+  event.waitUntil((async () => {
+    const url = new URL(event.notification.data?.url || './', self.registration.scope).href;
+    const windows = await clients.matchAll({type: 'window', includeUncontrolled: true});
+    for (const client of windows) {
+      if (client.url.startsWith(self.registration.scope)) {
+        await client.focus();
+        return;
+      }
+    }
     await clients.openWindow(url);
   })());
 });
-
-// Badge count is a local hint while the app is closed. The decrypted app reconciles the exact count on open.
-const BADGE_DB='miss-skuggan-badge-v9';
-function badgeDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(BADGE_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('values');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function badgeStore(mode,value){const db=await badgeDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('values',mode==='get'?'readonly':'readwrite');const q=mode==='get'?tx.objectStore('values').get('count'):tx.objectStore('values').put(value,'count');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}finally{db.close()}}
-async function setBadgeCount(count){const n=Math.max(0,Math.min(999,Number(count)||0));await badgeStore('put',n);if(n&&self.navigator.setAppBadge)await self.navigator.setAppBadge(n);else if(!n&&self.navigator.clearAppBadge)await self.navigator.clearAppBadge()}
-async function incrementBadgeFromPush(){try{const old=Number(await badgeStore('get'))||0;await setBadgeCount(old+1)}catch(e){console.warn('Badge update failed',e)}}
-self.addEventListener('message',event=>{if(event.data?.type==='BADGE_SYNC')event.waitUntil(setBadgeCount(event.data.count).catch(()=>{}))});
